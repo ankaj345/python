@@ -1,0 +1,518 @@
+/* ===========================
+   Global Styles & Reset
+   =========================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    /* Color palette */
+    --chatgpt-tint: #10a37f;
+    --chatgpt-light: #e8f5f1;
+    --gemini-tint: #4285f4;
+    --gemini-light: #e8f0fe;
+    --claude-tint: #d97757;
+    --claude-light: #fef3ee;
+    --copilot-tint: #0078d4;
+    --copilot-light: #e5f1fb;
+
+    /* Typography */
+    --font-title: 20px;
+    --font-body: 16px;
+    --font-chip: 15px;
+    --font-footer: 11px;
+
+    /* Spacing */
+    --safe-margin: 24px;
+    --card-spacing: 12px;
+    --tap-target: 44px;
+
+    /* Animation */
+    --transition-smooth: 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+html, body {
+    height: 100%;
+    width: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background: #f5f5f5;
+    touch-action: pan-y;
+}
+
+body {
+    position: relative;
+    max-width: 1080px;
+    max-height: 1920px;
+    margin: 0 auto;
+}
+
+/* ===========================
+   Page Counter
+   =========================== */
+
+.page-counter {
+    position: fixed;
+    top: var(--safe-margin);
+    right: var(--safe-margin);
+    z-index: 100;
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+    background: rgba(255, 255, 255, 0.9);
+    padding: 8px 16px;
+    border-radius: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(10px);
+}
+
+/* ===========================
+   Carousel Container
+   =========================== */
+
+.carousel-wrapper {
+    height: calc(100vh - 100px);
+    padding: 80px 0 80px;
+    overflow: hidden;
+}
+
+.carousel-container {
+    display: flex;
+    height: 100%;
+    transition: transform var(--transition-smooth);
+    touch-action: pan-x;
+    will-change: transform;
+}
+
+/* ===========================
+   Vendor Cards
+   =========================== */
+
+.vendor-card {
+    min-width: calc(100vw - (var(--safe-margin) * 2) - var(--card-spacing));
+    max-width: calc(1080px - (var(--safe-margin) * 2) - var(--card-spacing));
+    height: 100%;
+    margin: 0 var(--card-spacing);
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.vendor-card:first-child {
+    margin-left: var(--safe-margin);
+}
+
+.vendor-card:last-child {
+    margin-right: var(--safe-margin);
+}
+
+.card-content {
+    flex: 1;
+    padding: 32px 24px 24px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Vendor-specific tints */
+.vendor-card[data-vendor="chatgpt"] {
+    border-top: 4px solid var(--chatgpt-tint);
+}
+
+.vendor-card[data-vendor="gemini"] {
+    border-top: 4px solid var(--gemini-tint);
+}
+
+.vendor-card[data-vendor="claude"] {
+    border-top: 4px solid var(--claude-tint);
+}
+
+.vendor-card[data-vendor="copilot"] {
+    border-top: 4px solid var(--copilot-tint);
+}
+
+/* ===========================
+   Card Header
+   =========================== */
+
+.card-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.vendor-logo {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.vendor-logo svg {
+    width: 28px;
+    height: 28px;
+}
+
+.chatgpt-logo {
+    background: var(--chatgpt-light);
+    color: var(--chatgpt-tint);
+}
+
+.gemini-logo {
+    background: var(--gemini-light);
+    color: var(--gemini-tint);
+}
+
+.claude-logo {
+    background: var(--claude-light);
+    color: var(--claude-tint);
+}
+
+.copilot-logo {
+    background: var(--copilot-light);
+    color: var(--copilot-tint);
+}
+
+.vendor-name {
+    font-size: var(--font-title);
+    font-weight: 700;
+    color: #1a1a1a;
+    line-height: 1.3;
+}
+
+/* ===========================
+   Tagline
+   =========================== */
+
+.tagline {
+    font-size: var(--font-body);
+    line-height: 1.5;
+    color: #333;
+    margin-bottom: 24px;
+    font-weight: 400;
+}
+
+/* ===========================
+   Chips Container
+   =========================== */
+
+.chips-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.chip-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.chip-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--font-chip);
+    font-weight: 600;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+.chip-icon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.chip-value {
+    font-size: var(--font-chip);
+    line-height: 1.4;
+    color: #222;
+    padding-left: 24px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ===========================
+   Details Button
+   =========================== */
+
+.details-button {
+    width: 100%;
+    min-height: var(--tap-target);
+    padding: 12px 24px;
+    font-size: 16px;
+    font-weight: 600;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-top: auto;
+    touch-action: manipulation;
+}
+
+.vendor-card[data-vendor="chatgpt"] .details-button {
+    background: var(--chatgpt-tint);
+}
+
+.vendor-card[data-vendor="gemini"] .details-button {
+    background: var(--gemini-tint);
+}
+
+.vendor-card[data-vendor="claude"] .details-button {
+    background: var(--claude-tint);
+}
+
+.vendor-card[data-vendor="copilot"] .details-button {
+    background: var(--copilot-tint);
+}
+
+.details-button:active {
+    transform: scale(0.98);
+    opacity: 0.9;
+}
+
+/* ===========================
+   Card Footer
+   =========================== */
+
+.card-footer {
+    padding: 16px 24px;
+    font-size: var(--font-footer);
+    color: #666;
+    background: #f8f8f8;
+    border-top: 1px solid #e0e0e0;
+    text-align: center;
+    line-height: 1.4;
+}
+
+/* ===========================
+   Navigation Dots
+   =========================== */
+
+.nav-dots {
+    position: fixed;
+    bottom: var(--safe-margin);
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    z-index: 100;
+    padding: 12px 20px;
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 20px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    backdrop-filter: blur(10px);
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ccc;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.dot.active {
+    background: #333;
+    width: 24px;
+    border-radius: 4px;
+}
+
+/* ===========================
+   Bottom Sheet
+   =========================== */
+
+.bottom-sheet-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+    z-index: 998;
+    backdrop-filter: blur(2px);
+}
+
+.bottom-sheet-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.bottom-sheet {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: 1080px;
+    max-height: 70vh;
+    background: white;
+    border-radius: 24px 24px 0 0;
+    transform: translateY(100%);
+    transition: transform var(--transition-smooth);
+    z-index: 999;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+    margin: 0 auto;
+    left: 50%;
+    transform: translateX(-50%) translateY(100%);
+}
+
+.bottom-sheet.active {
+    transform: translateX(-50%) translateY(0);
+}
+
+.bottom-sheet-handle {
+    width: 40px;
+    height: 4px;
+    background: #ccc;
+    border-radius: 2px;
+    margin: 12px auto 8px;
+}
+
+.bottom-sheet-content {
+    padding: 20px 24px 40px;
+    overflow-y: auto;
+    max-height: calc(70vh - 40px);
+    -webkit-overflow-scrolling: touch;
+}
+
+.bottom-sheet-content h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #1a1a1a;
+    margin-bottom: 16px;
+}
+
+.bottom-sheet-content .detail-section {
+    margin-bottom: 20px;
+}
+
+.bottom-sheet-content .detail-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #555;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin-bottom: 8px;
+}
+
+.bottom-sheet-content .detail-value {
+    font-size: 15px;
+    line-height: 1.6;
+    color: #222;
+    margin-bottom: 16px;
+}
+
+.bottom-sheet-content .close-button {
+    width: 100%;
+    min-height: var(--tap-target);
+    padding: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    color: white;
+    background: #333;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    margin-top: 20px;
+    touch-action: manipulation;
+}
+
+.bottom-sheet-content .close-button:active {
+    transform: scale(0.98);
+    opacity: 0.9;
+}
+
+/* ===========================
+   Responsive Adjustments
+   =========================== */
+
+@media (max-width: 768px) {
+    .chip-value {
+        white-space: normal;
+        padding-right: 8px;
+    }
+}
+
+@media (max-height: 700px) {
+    .carousel-wrapper {
+        height: calc(100vh - 80px);
+        padding: 60px 0 60px;
+    }
+
+    .card-content {
+        padding: 24px 20px 20px;
+    }
+
+    .chips-container {
+        gap: 12px;
+    }
+}
+
+/* ===========================
+   Touch & Animation Polish
+   =========================== */
+
+@media (hover: hover) {
+    .details-button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .dot:hover {
+        background: #888;
+    }
+
+    .dot.active:hover {
+        background: #333;
+    }
+}
+
+/* Disable text selection for better touch experience */
+.vendor-card {
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.tagline, .chip-value, .card-footer {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+/* Smooth scrolling for card content */
+.card-content::-webkit-scrollbar {
+    width: 4px;
+}
+
+.card-content::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.card-content::-webkit-scrollbar-thumb {
+    background: #ccc;
+    border-radius: 2px;
+}
+
+.card-content::-webkit-scrollbar-thumb:hover {
+    background: #999;
+}
