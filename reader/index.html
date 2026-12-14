@@ -55,7 +55,7 @@ header{display:flex;align-items:center;gap:4px;border-top:6px solid var(--ink);p
 </style>
 <div id="app">
 <header>
-  <div class="brand">Read<b>/</b><span class="long">Extract</span></div>
+  <button class="brand" id="homeBtn" title="Library and recent books">Read<b>/</b><span class="long">Extract</span></button>
   <div id="bookTitle"></div>
   <div class="tools">
     <button class="ico" id="tocBtn" title="Contents and search" aria-label="Contents and search" aria-pressed="false" disabled><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
@@ -143,7 +143,7 @@ foliate-view{display:block;width:100%;height:100%}
 </section>
 
 <style>
-#welcome{position:absolute;inset:0;overflow:auto;padding:clamp(20px,5vw,64px);display:grid;align-content:start;gap:28px}
+#welcome{position:absolute;inset:0;z-index:7;background:var(--bg);overflow:auto;padding:clamp(20px,5vw,64px);display:grid;align-content:start;gap:28px}
 #drop{border:3px solid var(--ink);padding:clamp(20px,4vw,48px);display:grid;gap:18px;max-width:1000px;position:relative}
 #drop.over{border-color:var(--red);background:var(--soft)}
 #drop h1{font-weight:800;font-stretch:112%;font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0;letter-spacing:-.02em}
@@ -163,6 +163,20 @@ foliate-view{display:block;width:100%;height:100%}
 .rb:hover .cov{outline:3px solid var(--red)}
 .rbx{position:absolute;top:4px;right:4px;width:32px;height:32px;background:var(--bg);border:1px solid var(--line);font-weight:800}
 .err{color:var(--redink);font-weight:700}
+#libBox{max-width:1000px;display:grid;gap:14px}
+#welcome.connected #libBox{order:-1}#welcome.connected #backRow{order:-2}#welcome.connected #drop h1{font-size:clamp(26px,4vw,34px)}#welcome.connected .how{display:none}
+.libcta{border-top:3px solid var(--ink);padding-top:14px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.libcta h2,.libhead h2{margin:0 0 4px;font-size:22px;font-weight:800;font-stretch:112%}
+.libcta p{margin:0;max-width:60ch;font-size:15px}
+.libhead{display:grid;gap:10px;border-top:3px solid var(--ink);padding-top:14px}
+.libhead h2 .muted{font-size:14px;font-weight:600;font-stretch:100%}
+.libhead input{flex:1;min-width:160px;height:40px;border:1.5px solid var(--ink);padding:0 10px;font-size:16px;background:var(--bg)}
+#libList{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px}
+.cov span{font-size:15px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.cov em{position:absolute;top:8px;left:8px;font-style:normal;font-size:11px;font-weight:800;opacity:.8}
+.rb .cov{position:relative;align-items:flex-end}
+.cov.f-epub{background:#111;color:#fff}.cov.f-pdf{background:#e4002b;color:#fff}.cov.f-mobi,.cov.f-azw3,.cov.f-azw{background:#2b2b2b;color:#fff;border-left:8px solid #e4002b}
+.rbx{min-width:32px;width:auto;padding:0 6px}
 </style>
 
 <style>
@@ -281,6 +295,23 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   </form>
 </dialog>
 
+<dialog id="ghDlg">
+  <form method="dialog" class="dlg" id="ghForm">
+    <header><h2>Library on GitHub</h2><button class="ico" value="cancel" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="body">
+      <p style="margin:0;font-size:15px">Your books are saved in a <b>private</b> GitHub repository. The token stays in this browser and is only sent to GitHub.</p>
+      <label class="lab" for="ghRepo">Repository</label>
+      <input id="ghRepo" placeholder="username/books" autocomplete="off" autocapitalize="off" spellcheck="false" style="height:46px;border:2px solid var(--ink);padding:0 12px;font-size:16px;background:var(--bg)">
+      <label class="lab" for="ghToken">Access token</label>
+      <input id="ghToken" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false" style="height:46px;border:2px solid var(--ink);padding:0 12px;font-size:16px;background:var(--bg)">
+      <p class="muted" style="margin:0;font-size:13px">Make one at github.com → Settings → Developer settings → Fine-grained tokens, limited to this repository with <b>Contents: Read and write</b>.</p>
+      <label class="chk"><input type="checkbox" id="ghAuto" checked> Save every book I open to the library</label>
+      <p id="ghMsg" class="err" style="margin:0"></p>
+    </div>
+    <footer><button type="button" class="btn sm hidden" id="ghOff" style="margin-right:auto">Disconnect</button><button class="btn sm" value="cancel">Cancel</button><button class="btn red" value="go">Connect</button></footer>
+  </form>
+</dialog>
+<input type="file" id="libFile" class="hidden" multiple accept=".epub,.mobi,.azw,.azw3,.kf8,.prc,.pdf,.fb2,.fbz,.cbz,.txt,.md,.markdown,.html,.htm,.xhtml">
 <input type="file" id="file" class="hidden" accept=".epub,.mobi,.azw,.azw3,.kf8,.prc,.pdf,.fb2,.fbz,.cbz,.txt,.md,.markdown,.html,.htm,.xhtml">
 
 <script type="module" src="app.js"></script>
