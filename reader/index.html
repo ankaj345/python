@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ebook reader</title>
+<meta name="claude:search" content="An ebook reader that opens EPUB, MOBI, AZW3, FB2, CBZ, PDF and plain-text books right in the browser. Readers highlight passages or pull out whole pages and chapters, collect them in a clip panel, and copy them as a tidy, source-labelled block ready to paste into Claude. Clean black, white and red interface with a contents drawer, in-book search and paper, sepia and night themes. Similar to a Kindle or Apple Books reader with a research clipboard.">
+<meta name="theme-color" content="#111111">
+<meta name="description" content="Read EPUB, MOBI, PDF and more, and pull out passages, pages and chapters ready to paste into Claude.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Read/Extract">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--grey:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e3e3e3,#2a2a2a);--soft:light-dark(#f4f4f4,#181818);--red:#e4002b;--redink:light-dark(#c70026,#ff4a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:2px solid var(--ink);font-weight:700;background:var(--bg)}
+.btn:hover{background:var(--soft)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.red:hover{filter:brightness(1.08)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-width:1.5px}
+.ico{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px}
+.ico:hover{background:var(--soft)}
+.ico[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
+.muted{color:var(--grey)}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#app{display:grid;grid-template-rows:auto 1fr;height:100%}
+header{display:flex;align-items:center;gap:4px;border-top:6px solid var(--ink);padding-top:env(safe-area-inset-top)!important;border-bottom:1px solid var(--line);padding:0 8px;min-height:58px}
+.brand{font-weight:800;font-stretch:112%;font-size:19px;letter-spacing:-.01em;padding:0 8px;white-space:nowrap}
+.brand b{color:var(--red)}
+#bookTitle{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px;padding:0 8px}
+#bookTitle span{color:var(--grey)}
+.tools{display:flex;align-items:center;gap:2px}
+#clipCount{min-width:20px;height:20px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;margin-left:-14px;margin-top:-18px}
+#clipCount:empty{display:none}
+@media(max-width:560px){.brand{display:none}#bookTitle{font-size:13px}}
+</style>
+<div id="app">
+<header>
+  <div class="brand">Read<b>/</b><span class="long">Extract</span></div>
+  <div id="bookTitle"></div>
+  <div class="tools">
+    <button class="ico" id="tocBtn" title="Contents and search" aria-label="Contents and search" aria-pressed="false" disabled><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <button class="ico" id="setBtn" title="Display settings" aria-label="Display settings" aria-pressed="false" disabled><svg viewBox="0 0 24 24"><path d="M3 19 9 5l6 14M5.5 14h7M16 19l3-7 3 7M17 17h4"/></svg></button>
+    <button class="ico" id="openBtn" title="Open a book" aria-label="Open a book"><svg viewBox="0 0 24 24"><path d="M3 6h7l2 2h9v11H3zM12 11v5M9.5 13.5h5"/></svg></button>
+    <button class="ico" id="clipBtn" title="Extracts" aria-label="Extracts" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg></button><span id="clipCount"></span>
+  </div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:auto minmax(0,1fr) auto;min-height:0;position:relative}
+aside{background:var(--bg);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#left{grid-column:1;grid-row:1;width:300px;border-right:1px solid var(--line)}
+#right{grid-column:3;grid-row:1;width:400px;border-left:1px solid var(--line)}
+@media(max-width:1100px){#right{grid-area:auto;position:absolute;right:0;top:0;bottom:0;z-index:20;box-shadow:-12px 0 32px rgba(0,0,0,.18);width:min(400px,100%)}}
+@media(max-width:900px){#left{grid-area:auto;position:absolute;left:0;top:0;bottom:0;z-index:20;box-shadow:12px 0 32px rgba(0,0,0,.18);width:min(320px,100%)}}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;min-height:46px;font-weight:700;font-size:14px;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{border-color:var(--red)}
+.pane{overflow:auto;flex:1;min-height:0}
+#toc ol{list-style:none;margin:0;padding:0}
+#toc ol ol{padding-left:14px}
+#toc a{display:block;padding:9px 16px;color:inherit;text-decoration:none;font-size:15px;line-height:1.35;border-left:3px solid transparent}
+#toc a:hover{background:var(--soft)}
+#toc a.on{border-left-color:var(--red);font-weight:700}
+.searchbox{padding:12px;border-bottom:1px solid var(--line);display:flex;gap:6px}
+.searchbox input{flex:1;height:44px;border:1.5px solid var(--ink);padding:0 12px;font-size:16px;background:var(--bg)}
+#results button{display:block;width:100%;text-align:left;padding:10px 16px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4}
+#results button:hover{background:var(--soft)}
+#results mark{background:var(--red);color:#fff;padding:0 2px}
+#results .loc{display:block;font-size:12px;color:var(--grey);font-weight:700;margin-bottom:2px}
+.note{padding:12px 16px;font-size:14px;color:var(--grey)}
+</style>
+<main>
+<aside id="left" class="hidden" aria-label="Contents and search">
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="toc">Contents</button>
+    <button role="tab" aria-selected="false" data-tab="search">Search</button>
+  </div>
+  <div class="pane" id="toc"></div>
+  <div class="pane hidden" id="searchPane">
+    <form class="searchbox" id="searchForm"><input id="q" type="search" placeholder="Find in book" aria-label="Find in book"><button class="btn sm" style="min-height:44px">Find</button></form>
+    <div id="results"></div>
+  </div>
+</aside>
+
+<style>
+#center{grid-column:2;grid-row:1;position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;background:var(--rbg,var(--bg))}
+#stage{position:relative;min-height:0}
+foliate-view{display:block;width:100%;height:100%}
+#stage.pdf.night foliate-view{filter:invert(1) hue-rotate(180deg)}
+#stage.pdf.sepia foliate-view{filter:sepia(.35)}
+.edge{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:44px;height:88px;display:flex;align-items:center;justify-content:center;color:var(--grey);opacity:.55}
+.edge:hover{opacity:1;color:var(--ink);background:var(--soft)}
+#prev{left:0}#next{right:0}
+#bar{display:flex;align-items:center;gap:12px;padding:6px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));font-size:13px;color:var(--grey);border-top:1px solid var(--line);background:var(--bg)}
+#bar input{flex:1;accent-color:var(--red);height:28px}
+#where{min-width:0;flex:0 1 40%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#pct{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+#selbar{position:absolute;z-index:30;display:flex;background:var(--ink);color:var(--bg);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#selbar button{min-height:40px;padding:0 14px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:6px}
+#selbar button:hover{background:var(--red);color:#fff}
+#selbar svg{width:18px;height:18px}
+#toast{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;font-size:14px;font-weight:700;z-index:40;max-width:90%}
+#busy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:8;font-weight:700;font-size:18px}
+</style>
+<section id="center">
+  <div id="stage">
+    <div id="welcome"></div>
+    <button class="edge hidden" id="prev" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="edge hidden" id="next" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div id="selbar" class="hidden">
+      <button id="selClip"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add to extracts</button>
+      <button id="selCopy">Copy for Claude</button>
+      <button id="selShare" class="hidden">Share</button>
+    </div>
+    <div id="busy" class="hidden">Opening…</div>
+  </div>
+  <div id="bar" class="hidden">
+    <span id="where"></span>
+    <input id="slider" type="range" min="0" max="1" step="0.0001" value="0" aria-label="Position in book">
+    <span id="pct">0%</span>
+  </div>
+  <div id="toast" class="hidden" role="status"></div>
+</section>
+
+<style>
+#welcome{position:absolute;inset:0;overflow:auto;padding:clamp(20px,5vw,64px);display:grid;align-content:start;gap:28px}
+#drop{border:3px solid var(--ink);padding:clamp(20px,4vw,48px);display:grid;gap:18px;max-width:1000px;position:relative}
+#drop.over{border-color:var(--red);background:var(--soft)}
+#drop h1{font-weight:800;font-stretch:112%;font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0;letter-spacing:-.02em}
+#drop p{margin:0;max-width:62ch;font-size:17px}
+.fmts{display:flex;flex-wrap:wrap;gap:0;border-top:2px solid var(--ink);border-left:2px solid var(--ink)}
+.fmts span{font-weight:800;font-stretch:112%;font-size:clamp(18px,2.6vw,28px);padding:8px 14px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.fmts span:nth-child(-n+3){background:var(--ink);color:var(--bg)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;max-width:1000px}
+.how div{border-top:3px solid var(--red);padding-top:10px;font-size:15px}
+.how b{display:block;font-size:42px;font-weight:800;font-stretch:112%;line-height:1;margin-bottom:6px}
+#recent h2{font-size:15px;font-weight:800;margin:0 0 10px}
+#recentList{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px;max-width:1000px}
+.rb{display:grid;gap:6px;text-align:left;position:relative}
+.rb .cov{aspect-ratio:2/3;background:var(--soft);border:1px solid var(--line);display:flex;align-items:flex-end;padding:8px;font-weight:800;font-size:13px;overflow:hidden;background-size:cover;background-position:center}
+.rb .t{font-size:14px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rb .a{font-size:12px;color:var(--grey)}
+.rb:hover .cov{outline:3px solid var(--red)}
+.rbx{position:absolute;top:4px;right:4px;width:32px;height:32px;background:var(--bg);border:1px solid var(--line);font-weight:800}
+.err{color:var(--redink);font-weight:700}
+</style>
+
+<style>
+#right header{border-top:0;min-height:54px;padding:0 6px 0 16px;justify-content:space-between}
+#right h2{margin:0;font-size:17px;font-weight:800;font-stretch:112%}
+.grab{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.grab .btn{font-size:14px;padding:0 10px}
+#clips{padding:8px 0}
+.clip{padding:12px 16px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:start}
+.clip input[type=checkbox]{width:20px;height:20px;margin:2px 0 0;accent-color:var(--red)}
+.clip .src{font-size:12px;font-weight:700;color:var(--grey);line-height:1.3}
+.clip .src a{color:inherit}
+.clip .txt{grid-column:2/4;font-size:14px;line-height:1.45;border-left:3px solid var(--red);padding-left:10px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;cursor:pointer}
+.clip.open .txt{display:block;max-height:340px;overflow:auto}
+.clip .meta{grid-column:2/4;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--grey)}
+.clip .meta button{font-size:12px;font-weight:700;color:var(--ink);text-decoration:underline;min-height:28px}
+.clip textarea{grid-column:2/4;width:100%;font-size:14px;border:1px solid var(--line);padding:6px 8px;background:var(--bg);resize:vertical;min-height:38px}
+.del{width:32px;height:32px;color:var(--grey)}.del:hover{color:var(--red)}
+.del svg{width:16px;height:16px}
+#empty{padding:20px 16px;font-size:14px;color:var(--grey)}
+.compose{border-top:2px solid var(--ink);padding:12px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:10px;background:var(--bg)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;border:1.5px solid var(--ink)}
+.seg button{min-height:34px;padding:0 10px;font-size:13px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+label.lab{font-size:12px;font-weight:800}
+select,#prompt{border:1.5px solid var(--ink);background:var(--bg);font-size:16px}
+select{height:40px;padding:0 8px;flex:1}
+#prompt{width:100%;min-height:64px;max-height:160px;padding:8px;resize:vertical;font-size:15px}
+#tok{font-size:12px;color:var(--grey);font-variant-numeric:tabular-nums}
+#tok.warn{color:var(--redink);font-weight:700}
+.chk{display:flex;gap:6px;align-items:center;font-size:13px}
+.chk input{accent-color:var(--red);width:18px;height:18px}
+details.pv summary{font-size:13px;font-weight:700;cursor:pointer;min-height:28px}
+#preview{white-space:pre-wrap;font-size:12px;max-height:200px;overflow:auto;background:var(--soft);padding:8px;margin:6px 0 0;font-family:ui-monospace,Menlo,monospace}
+</style>
+<aside id="right" class="hidden" aria-label="Extracts">
+  <header><h2>Extracts for Claude</h2><button class="ico" id="closeRight" aria-label="Close extracts"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div class="grab">
+    <button class="btn sm" id="grabScreen" disabled>This page</button>
+    <button class="btn sm" id="grabRange" disabled>Pages / chapters…</button>
+  </div>
+  <div class="pane">
+    <div id="clips"></div>
+    <div id="empty">Select text in the book and choose <b>Add to extracts</b>, or pull a whole page, page range or chapter with the buttons above. Extracts from different books collect here together, each labelled with its source.</div>
+  </div>
+  <div class="compose">
+    <div class="row">
+      <label class="lab" for="preset">Ask Claude to</label>
+      <select id="preset"></select>
+    </div>
+    <textarea id="prompt" placeholder="Your instruction for Claude (optional)" aria-label="Instruction for Claude"></textarea>
+    <div class="row" style="justify-content:space-between">
+      <div class="seg" role="group" aria-label="Copy format">
+        <button data-fmt="xml" aria-pressed="true" title="Each excerpt wrapped in tags with its source — easiest for Claude to cite">Tagged</button>
+        <button data-fmt="md" aria-pressed="false">Markdown</button>
+        <button data-fmt="txt" aria-pressed="false">Plain</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="withSrc" checked> Sources</label>
+    </div>
+    <details class="pv"><summary>Preview <span id="tok"></span></summary><pre id="preview"></pre></details>
+    <div class="row">
+      <button class="btn red" id="copyAll" style="flex:1">Copy for Claude</button>
+      <button class="btn sm hidden" id="shareAll" title="Send to the Claude app or anywhere else">Share</button>
+      <button class="btn sm hidden" id="dlAll" title="Download as a Markdown file">.md</button>
+      <button class="btn sm" id="clearAll">Clear</button>
+    </div>
+  </div>
+</aside>
+</main>
+</div>
+
+<style>
+.pop{position:absolute;z-index:50;background:var(--bg);border:2px solid var(--ink);box-shadow:0 16px 40px rgba(0,0,0,.25);padding:16px;display:grid;gap:14px;width:min(320px,calc(100vw - 16px))}
+#settings{top:62px;right:8px}
+.pop h3{margin:0;font-size:12px;font-weight:800}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.themes button{min-height:52px;border:2px solid var(--line);font-weight:700;font-size:14px}
+.themes button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
+.sl{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:14px}
+.sl input{grid-column:1/3;accent-color:var(--red);height:28px}
+dialog{border:3px solid var(--ink);padding:0;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{display:grid;grid-template-rows:auto 1fr auto;max-height:calc(100vh - 46px)}
+.dlg>header{border-top:0;padding:0 8px 0 18px}
+.dlg h2{margin:0;font-size:20px;font-weight:800;font-stretch:112%;flex:1}
+.dlg .body{overflow:auto;padding:16px 18px;display:grid;gap:12px;align-content:start}
+.dlg footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line);align-items:center}
+.dlg footer .muted{flex:1;font-size:13px}
+#rangeIn{height:48px;border:2px solid var(--ink);padding:0 12px;font-size:18px;width:100%;background:var(--bg)}
+.chaps{display:grid;border-top:1px solid var(--line)}
+.chaps label{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
+.chaps input{width:20px;height:20px;accent-color:var(--red)}
+.chaps .sz{font-size:12px;color:var(--grey);font-variant-numeric:tabular-nums}
+.chaps .cur{color:var(--red);font-weight:800;font-size:12px}
+</style>
+<div id="settings" class="pop hidden" role="dialog" aria-label="Display settings">
+  <div><h3>Page colour</h3></div>
+  <div class="themes">
+    <button data-th="paper" style="background:#fff;color:#111">Paper</button>
+    <button data-th="sepia" style="background:#f4ecd8;color:#5b4636">Sepia</button>
+    <button data-th="night" style="background:#121212;color:#ddd">Night</button>
+  </div>
+  <div class="flow-only sl"><span>Text size</span><span id="fsv">100%</span><input type="range" id="fs" min="70" max="180" step="5" value="100" aria-label="Text size"></div>
+  <div class="flow-only sl"><span>Line spacing</span><span id="lhv">1.5</span><input type="range" id="lh" min="1.1" max="2.2" step="0.1" value="1.5" aria-label="Line spacing"></div>
+  <div class="flow-only"><h3 style="margin-bottom:6px">Layout</h3><div class="seg" id="flowSeg"><button data-flow="paginated" aria-pressed="true">Pages</button><button data-flow="scrolled" aria-pressed="false">Scroll</button></div></div>
+  <div class="pdf-only"><h3 style="margin-bottom:6px">Zoom</h3><div class="seg" id="zoomSeg"><button data-zoom="fit-page" aria-pressed="true">Fit page</button><button data-zoom="fit-width" aria-pressed="false">Fit width</button><button data-zoom="1.5" aria-pressed="false">150%</button></div></div>
+  <div id="installRow" class="hidden"><button class="btn sm" id="installBtn" style="width:100%">Install as a desktop app</button></div>
+</div>
+
+<dialog id="rangeDlg">
+  <form method="dialog" class="dlg" id="rangeForm">
+    <header><h2 id="rangeTitle">Extract pages</h2><button class="ico" value="cancel" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="body" id="rangeBody"></div>
+    <footer><span class="muted" id="rangeInfo"></span><button class="btn sm" value="cancel">Cancel</button><button class="btn red" id="rangeGo" value="go">Extract</button></footer>
+  </form>
+</dialog>
+
+<input type="file" id="file" class="hidden" accept=".epub,.mobi,.azw,.azw3,.kf8,.prc,.pdf,.fb2,.fbz,.cbz,.txt,.md,.markdown,.html,.htm,.xhtml">
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
