@@ -42,9 +42,9 @@ function renderWelcome() {
   <div class="row hidden" id="backRow"><button class="btn sm" id="backBtn">← Back to your book</button></div>
   <div id="drop">
     <h1>Open a book.<br>Pull out what matters.</h1>
-    <p id="dropTxt">Drop an ebook anywhere on this page, or choose one. It opens here in your browser and isn't uploaded anywhere.</p>
+    <p id="dropTxt">Drop ebooks anywhere on this page, or choose them. One book opens here; pick several to add them all to Recent books. Nothing is uploaded.</p>
     <div class="fmts">${FORMATS.map(f => `<span>${f}</span>`).join('')}</div>
-    <div class="row"><button class="btn red" id="chooseBtn">Choose a book</button><span class="muted" style="font-size:14px">Books with DRM, such as Kindle store purchases, can't be opened.</span></div>
+    <div class="row"><button class="btn red" id="chooseBtn">Choose books</button><span class="muted" style="font-size:14px">Books with DRM, such as Kindle store purchases, can't be opened.</span></div>
     <p id="openErr" class="err hidden"></p>
   </div>
   <div class="how">
@@ -107,14 +107,16 @@ async function renderRecent() {
   box.querySelectorAll('[data-forget]').forEach(el => el.onclick = async () => { await idb.del(el.dataset.forget); renderRecent() })
 }
 
+const RECENT_MAX = 40
+async function saveRecent(file, { id, title, author, cover }, opened = Date.now()) {
+  const all = (await idb.all()) ?? []
+  const old = all.filter(b => b.id !== id).sort((a, b) => b.opened - a.opened).slice(RECENT_MAX - 1)
+  for (const b of old) await idb.del(b.id)
+  await idb.put({ id, name: file.name, type: file.type, blob: file, title, author, ext: file.name.split('.').pop(), cover, opened })
+}
 async function remember(file, cover) {
-  try {
-    const all = (await idb.all()) ?? []
-    const old = all.filter(b => b.id !== S.bookId).sort((a, b) => b.opened - a.opened).slice(11)
-    for (const b of old) await idb.del(b.id)
-    await idb.put({ id: S.bookId, name: file.name, type: file.type, blob: file, title: S.meta.title, author: S.meta.author,
-      ext: file.name.split('.').pop(), cover, opened: Date.now() })
-  } catch (e) { console.warn('Could not save to recent books', e) }
+  try { await saveRecent(file, { id: S.bookId, title: S.meta.title, author: S.meta.author, cover }) }
+  catch (e) { console.warn('Could not save to recent books', e) }
 }
 
 async function thumb(blob) {
@@ -258,6 +260,42 @@ async function openFile(file, opts = {}) {
     if (S.libPath) { S.libMeta[S.libPath] = { title: S.meta.title, author: S.meta.author, bookId: S.bookId }; store.set('rx.libmeta', S.libMeta); Sync.later(2000) }
     else if (store.get('rx.autosave', true) && !opts.noSave) libUpload([file], { quiet: false, meta: { title: S.meta.title, author: S.meta.author, bookId: S.bookId } })
   }
+}
+
+/* ---------------- add several books at once ---------------- */
+// One file opens straight away, as before. Several files are added to the shelf without opening:
+// to the GitHub library when it is connected, otherwise to "Recent books" on this device.
+const BOOK_RE = /\.(epub|mobi|azw3?|kf8|prc|pdf|fb2|fbz|cbz|txt|md|markdown|html?|xhtml)$/i
+async function addFiles(list) {
+  list = [...(list ?? [])]
+  if (list.length <= 1) { if (list[0]) openFile(list[0]); return }
+  const files = list.filter(f => BOOK_RE.test(f.name))
+  const skipped = list.length - files.length
+  if (!files.length) { toast('None of those files is a book this reader can open.', 5000); return }
+  if (files.length === 1) { openFile(files[0]); return }
+  if (GH.on()) { await libUpload(files); return }
+  let done = 0; const bad = []; const t0 = Date.now()
+  for (const [i, f] of files.entries()) {
+    toast(`Adding ${i + 1} of ${files.length}: ${f.name}`, 120000)
+    let book
+    try {
+      const ext = f.name.split('.').pop().toLowerCase()
+      book = /^(txt|md|markdown|html?|xhtml)$/.test(ext) ? await makeTextBook(f) : await makeBook(f)
+      const title = textName(book.metadata?.title) || f.name.replace(/\.[^.]+$/, '')
+      let cover = null
+      try { const c = await book.getCover?.(); if (c) cover = await thumb(c) } catch {}
+      // keep the order they were picked in: the first one shows first on the shelf
+      await saveRecent(f, { id: `${title}|${f.size}`, title, author: personName(book.metadata?.author), cover }, t0 + files.length - i)
+      done++
+    } catch (e) { console.error(e); bad.push(f.name) }
+    finally { try { book?.destroy?.() } catch {} }
+  }
+  renderRecent()
+  let msg = done ? `Added ${done} book${done === 1 ? '' : 's'} to Recent books.` : 'No books were added.'
+  if (bad.length) msg += ` Couldn't open: ${bad.join(', ')}.`
+  if (skipped) msg += skipped === 1 ? ' Skipped 1 file that isn\'t a book.' : ` Skipped ${skipped} files that aren't books.`
+  if (files.length > RECENT_MAX) msg += ` Only the first ${RECENT_MAX} are kept.`
+  toast(msg, bad.length || skipped ? 8000 : 4000)
 }
 
 function errText(e, file) {
@@ -883,8 +921,8 @@ async function renderLibrary(refresh = true) {
   if (IN_CLAUDE) return box.classList.add('hidden')
   $('#welcome').classList.toggle('connected', GH.on())
   const dt = $('#dropTxt'); if (dt) dt.textContent = GH.on()
-    ? (store.get('rx.autosave', true) ? 'Drop an ebook anywhere on this page, or choose one. It opens here and is saved to your private library.' : 'Drop an ebook anywhere on this page, or choose one. Use Add books to save it to your library.')
-    : 'Drop an ebook anywhere on this page, or choose one. It opens here in your browser and isn\'t uploaded anywhere.'
+    ? (store.get('rx.autosave', true) ? 'Drop ebooks anywhere on this page, or choose them. One book opens here; several are added straight to your private library.' : 'Drop ebooks anywhere on this page, or choose them. Several at once go into your library; use Add books to save a single one.')
+    : 'Drop ebooks anywhere on this page, or choose them. One book opens here; pick several to add them all to Recent books. Nothing is uploaded.'
   box.classList.remove('hidden')
   if (!GH.on()) {
     box.innerHTML = `<div class="libcta"><div><h2>Keep your books in one place</h2><p>Connect a private GitHub repository and every book you open is saved there. Then open any of them on your phone or laptop, and your place and extracts follow you.</p></div><button class="btn" id="libConnect">Set up library</button></div>`
@@ -1002,7 +1040,7 @@ async function ghConnect() {
     else Sync.pull().catch(() => {})
   })
   if (GH.on()) Sync.pull().catch(() => {})
-  $('#file').onchange = e => { const f = e.target.files[0]; if (f) openFile(f); e.target.value = '' }
+  $('#file').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs) }
   $('#tocBtn').onclick = () => toggleLeft()
   $('#clipBtn').onclick = () => toggleRight()
   $('#closeRight').onclick = () => toggleRight(false)
@@ -1044,13 +1082,13 @@ async function ghConnect() {
   addEventListener('dragenter', e => { e.preventDefault(); dragN++; $('#drop')?.classList.add('over') })
   addEventListener('dragleave', () => { if (--dragN <= 0) { dragN = 0; $('#drop')?.classList.remove('over') } })
   addEventListener('dragover', e => e.preventDefault())
-  addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('#drop')?.classList.remove('over'); const f = e.dataTransfer?.files?.[0]; if (f) openFile(f) })
+  addEventListener('drop', e => { e.preventDefault(); dragN = 0; $('#drop')?.classList.remove('over'); addFiles(e.dataTransfer?.files) })
 
   if (store.get('rx.right', false) || S.clips.length) toggleRight(!matchMedia('(max-width:1100px)').matches)
   renderClips()
 
   // installed app: files opened with it from the desktop, and the install prompt
-  if ('launchQueue' in window) launchQueue.setConsumer(async p => { const h = p.files?.[0]; if (h) openFile(await h.getFile()) })
+  if ('launchQueue' in window) launchQueue.setConsumer(async p => { const fs = await Promise.all((p.files ?? []).map(h => h.getFile())); addFiles(fs) })
   let installEvt
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#installRow').classList.remove('hidden'); $('#installBtn').textContent = 'Install as an app'; $('#installBtn').onclick = async () => { installEvt.prompt(); await installEvt.userChoice; $('#installRow').classList.add('hidden') } })
   if (!IN_CLAUDE && 'serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {})
