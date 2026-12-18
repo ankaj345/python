@@ -1,5 +1,5 @@
 // Offline support: the app's own files are cached on install; everything else is cached the first time it loads.
-const VERSION = 'rx-v3'
+const VERSION = 'rx-v4'
 const CORE = [
   './', 'index.html', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'lib/view.js', 'lib/epub.js', 'lib/epubcfi.js', 'lib/mobi.js', 'lib/fb2.js', 'lib/comic-book.js',

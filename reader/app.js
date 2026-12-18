@@ -1028,11 +1028,26 @@ async function ghConnect() {
   $('#libFile').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) libUpload(fs) }
   $('#ghForm').onsubmit = e => { if (e.submitter?.value === 'go') { e.preventDefault(); ghConnect() } }
   $('#ghOff').onclick = () => { GH.cfg = null; store.set('rx.gh', null); $('#ghDlg').close(); S.lib = []; renderLibrary(); renderRecent(); toast('Library disconnected on this device') }
+  const showHome = () => { $('#welcome').classList.remove('hidden'); $('#backRow').classList.toggle('hidden', !S.view); hideSel(); renderLibrary(true); renderRecent() }
   $('#homeBtn').onclick = () => {
     const w = $('#welcome'), showing = !w.classList.contains('hidden')
     if (showing && S.view) { w.classList.add('hidden'); return }
-    w.classList.remove('hidden'); $('#backRow').classList.toggle('hidden', !S.view); hideSel(); renderLibrary(true); renderRecent()
+    showHome()
   }
+
+  // Back button / back gesture: reading a book is one step in the browser's history, so Back
+  // returns to the home screen (your shelf) instead of leaving the app. Forward goes back to the book.
+  const syncHistory = () => {
+    const reading = $('#welcome').classList.contains('hidden')
+    if (reading && history.state?.rx !== 'book') history.pushState({ rx: 'book' }, '')
+    else if (!reading && history.state?.rx === 'book') history.back()
+  }
+  new MutationObserver(syncHistory).observe($('#welcome'), { attributes: true, attributeFilter: ['class'] })
+  addEventListener('popstate', e => {
+    const reading = $('#welcome').classList.contains('hidden')
+    if (e.state?.rx === 'book') { if (!S.view) history.back(); else if (!reading) $('#welcome').classList.add('hidden') }
+    else if (reading) { document.querySelector('dialog[open]')?.close(); showHome() }
+  })
   $('#welcome').addEventListener('click', e => { if (e.target.id === 'backBtn') $('#welcome').classList.add('hidden') })
   addEventListener('visibilitychange', () => {
     if (!GH.on()) return
